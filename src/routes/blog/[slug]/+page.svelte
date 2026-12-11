@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from "@iconify/svelte";
+  import Icon from "$lib/Icon.svelte";
   import "../markdown.css";
   import Meta from "$lib/Meta.svelte";
   let { data } = $props();

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from "@iconify/svelte";
+  import Icon from "$lib/Icon.svelte";
   const icon_size = 20;
 
   const links = [
@@ -39,6 +39,6 @@
     </div>
 
     <!-- Copyright -->
-    <p class="mt-6 text-sm text-neutral-500">cameron © 2023 – {new Date().getFullYear()}</p>
+    <p class="mt-6 text-sm text-neutral-500">cameron © 2023 – <span data-year>{new Date().getFullYear()}</span></p>
   </div>
 </footer>
