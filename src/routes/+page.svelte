@@ -1,8 +1,10 @@
 <script lang="ts">
-  import Icon from "@iconify/svelte";
+  import Icon from "$lib/Icon.svelte";
   import { timeAgo } from "$lib/utils";
   import type { Post } from "$types";
   import Meta from "$lib/Meta.svelte";
+  // 9 KB, so it is inlined into the HTML: the whole first screen arrives in one response.
+  import portrait from "$lib/images/cam.webp?inline";
   let { data }: { data: { post: Post } } = $props();
 
   let post_time = timeAgo(data.post.meta.date);
@@ -83,7 +85,10 @@
 
 <div class="flex gap-8 items-center mb-4">
   <img
-    src="/images/cam2.jpeg"
+    src={portrait}
+    width="160"
+    height="160"
+    fetchpriority="high"
     alt="Cameron on a rooftop looking at the camera"
     class="w-40 h-40 border-4 border-neutral-700/50 object-cover object-top ring-1 ring-black/40" />
   <div class="font-mono">
@@ -119,7 +124,7 @@
           <Icon icon="prime:arrow-up-right" width="18" height="18" class="block text-emerald-500 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </div>
         <div>
-          <p class="inline text-base">{post_time}</p>
+          <p class="inline text-base" data-time-ago={data.post.meta.date}>{post_time}</p>
           <div class="flex flex-wrap gap-2 py-1">
             {#each data.post.meta.tags as tag}
               <span

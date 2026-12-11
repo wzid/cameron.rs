@@ -44,7 +44,7 @@ Our over-reliance on AI leads to cognitive offloading, where we put our trust in
 
 I wanted to make this article after I performed the same experiment as Anthony by asking ChatGPT about the poem he made. This is what ChatGPT responded with:
 
-![ChatGPT responding to a poem warning against outsourcing our soul](/images/chatgpt-response-ai.png)
+![ChatGPT responding to a poem warning against outsourcing our soul](/images/chatgpt-response-ai.webp)
 
 I was flabbergasted, to say the least, at how it responded. I'm not sure how much of this is hardcoded in by OpenAI or is actually generated but either way it's powerful.
 

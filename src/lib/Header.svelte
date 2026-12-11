@@ -23,8 +23,6 @@
 
 <header
   class="bg-background supports-backdrop-filter:bg-background/60 sticky top-0 z-50 backdrop-blur-2xl backdrop-saturate-3"
-  data-sveltekit-noscroll
-  data-sveltekit-preload-code="eager"
 >
   <div class="layout-md flex items-center py-2 border-b border-neutral-700/50">
     <nav class="flex items-start justify-end space-x-4 py-0.5 text-lg text-neutral-500 sm:space-x-6">

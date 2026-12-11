@@ -3,14 +3,19 @@
   <head>
     <meta charset="utf-8" />
 
-    <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <!-- Analytics: open the connections early so the script and its beacon don't pay DNS/TLS late -->
+    <link rel="preconnect" href="https://scripts.simpleanalyticscdn.com" />
+    <link rel="preconnect" href="https://queue.simpleanalyticscdn.com" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#171717" />
     %sveltekit.head%
   </head>
-  <body data-sveltekit-preload-data="hover">
+  <body>
     <div style="display: contents">%sveltekit.body%</div>
+    <!-- Instant navigation: prerender a same-site page when its link is hovered/pressed -->
+    <script type="speculationrules">
+      { "prerender": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }] }
+    </script>
     <!-- 100% privacy-first analytics -->
     <script async defer src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
     <noscript>
