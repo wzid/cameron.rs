@@ -1,0 +1,11 @@
+{
+  "name": "cameron-rs-bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bench": "node bench.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^26.1.0"
+  }
+}
