@@ -11,11 +11,25 @@
 
   let projects = [
     {
+      name: "Guess the next word",
+      href: "https://nextword.cameron.rs",
+      desc: "A daily word game. You and a small language model get the same page of an old novel and bet on the missing words.",
+      tool_icons: ["devicon-plain:javascript", "akar-icons:python-fill"],
+      github: false,
+    },
+    {
       name: "phi",
       href: "https://github.com/wzid/phi",
       desc: "An LLVM enabled compiler written in C",
       tool_icons: ["devicon-plain:c", "devicon-plain:llvm"],
       github: true
+    },
+    {
+      name: "phi playground",
+      href: "https://phi.cameron.rs",
+      desc: "Write phi in the browser and run it. The compiler turns it straight into WebAssembly, and you can step through it backwards.",
+      tool_icons: ["devicon-plain:c", "wasm", "devicon-plain:javascript"],
+      github: false,
     },
     {
       name: "scheduleit.now",
