@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guess the next word</title>
+<meta name="description" content="Do a language model’s job: bet on the next word of an old novel and see how you compare with a small model.">
+<link rel="canonical" href="https://nextword.cameron.rs/">
+<link rel="icon" href="/favicon.ico">
+<meta property="og:title" content="Guess the next word">
+<meta property="og:description" content="Do a language model’s job: bet on the next word of an old novel and see how you compare with a small model.">
+<meta property="og:url" content="https://nextword.cameron.rs/">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<style>
+/* yellow is you, blue is the model */
+:root{color-scheme:light dark;--bg:light-dark(#ffd429,#1d1b16);--card:light-dark(#fff,#2a2721);--ink:light-dark(#17150f,#f3efe4);--dim:light-dark(#5b5441,#b5ad99);--line:light-dark(#17150f,#5b5546);--soft:light-dark(#efe9d8,#3a362d);--you:light-dark(#ffd429,#ffd429);--ai:light-dark(#1d4ed8,#8fb1ff);--good:light-dark(#0a6b3d,#6fdba2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Familjen Grotesk',system-ui,sans-serif;overflow-x:clip}
+button{font-family:inherit;font-size:17px;font-weight:600;line-height:1.1;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:8px;min-height:48px;padding:0 18px;cursor:pointer}
+a{color:inherit}button:focus-visible,summary:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+.go{background:light-dark(#17150f,#ffd429);color:light-dark(#fff,#17150f);border-color:light-dark(#17150f,#ffd429)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1160px;margin:0 auto;padding:0 max(16px,3vw)}
+</style></head><body>
+<style>
+header{padding:22px 0 16px;display:flex;flex-wrap:wrap;align-items:end;gap:6px 28px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1;margin:0;font-weight:700;letter-spacing:-.02em}
+header p{margin:0;flex:1 1 300px;max-width:54ch}
+#game{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:20px clamp(16px,2.4vw,28px)}
+#page{height:clamp(420px,62vh,600px);overflow:auto;font:20px/1.65 Literata,Georgia,serif}
+#page p{margin:0 0 .8em}
+#page .gap{display:inline-block;min-width:4.5em;border-bottom:3px solid var(--ink);height:1.1em;vertical-align:-.15em}
+#page mark{background:none;color:inherit;border-radius:3px;padding:0 2px;box-shadow:inset 0 -.55em color-mix(in srgb,var(--you) calc(var(--p)*1%),transparent)}
+#src{font:15px/1.4 'Familjen Grotesk',system-ui,sans-serif;color:var(--dim);margin:0 0 12px}
+#top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:10px}#top b{font-size:21px}#top span{color:var(--dim)}
+.w{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;margin-bottom:8px;border:2px solid var(--line);border-radius:8px;overflow:hidden;height:52px}
+.w button{border:0;border-radius:0;background:none;min-height:0;height:100%;padding:0;font-size:22px}
+.w .add{position:relative;display:flex;justify-content:space-between;align-items:center;padding:0 12px;font:600 19px/1 Literata,Georgia,serif;border-inline:2px solid var(--line);overflow:hidden;text-align:start}
+.w .add::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:light-dark(var(--you),#7a6510);transition:width .15s;z-index:0}.w .add>*{position:relative}.w .add em{font:500 17px/1 'Familjen Grotesk',sans-serif;font-variant-numeric:tabular-nums}
+.r{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr);gap:0 12px;align-items:center;margin-bottom:8px;padding:5px 8px;border-radius:8px;border:2px solid transparent}
+.r.hit{border-color:var(--line);background:var(--soft)}.r strong{font:600 18px/1.2 Literata,Georgia,serif;overflow-wrap:anywhere}.r.hit strong::after{content:" ✓\FE0E";font-family:sans-serif}
+.b{display:grid;grid-template-columns:minmax(0,1fr) 3.1em;gap:8px;align-items:center;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}.b i{display:block;height:11px;border-radius:2px;min-width:2px}.b .y{background:var(--you);box-shadow:inset 0 0 0 1.5px light-dark(#17150f,transparent)}.b .m{background:var(--ai)}
+#msg{min-height:48px;margin:6px 0 12px}#msg b{font-weight:700}
+#act{display:flex;gap:10px;flex-wrap:wrap}#act .go{flex:1}
+#dots{display:flex;gap:4px;margin-top:14px;height:56px;align-items:end}#dots i{flex:1;background:var(--soft);min-height:4px;border-radius:2px 2px 0 0;position:relative}#dots i.d{background:var(--you);box-shadow:inset 0 0 0 1.5px light-dark(#17150f,transparent)}
+.cap{font-size:15px;color:var(--dim);margin:6px 0 0}.you{background:var(--you);color:#17150f;padding:0 5px;border-radius:3px}.ai{color:var(--ai);font-weight:700}
+@media(max-width:820px){#game{grid-template-columns:minmax(0,1fr);gap:12px}#page{height:auto;max-height:31vh;font-size:18px;line-height:1.5;padding-block:12px;position:sticky;top:6px;z-index:3;box-shadow:0 6px 0 var(--bg)}.w{height:48px;margin-bottom:6px}#bet{padding-block:14px}#msg{margin:4px 0 8px}.done #page{position:static}#top b{font-size:19px}#cnt{white-space:nowrap}header{padding:14px 0 10px}header p{font-size:16px;line-height:1.4}#src{margin-bottom:6px}}
+</style>
+<div class="wrap"><header><h1>Guess the next word</h1><p>That is all a language model is trained to do. Here you do it, against a small one. Put more points on the words you think are likelier. You lose more when you are sure and wrong.</p></header>
+<main id="game"><section class="card" id="page" tabindex="0" aria-label="Passage"><p id="src">Loading the passages…</p><div id="text"></div></section>
+<section class="card" id="bet" aria-live="polite"><div id="top"><b id="ttl">What comes next?</b><span id="cnt"></span></div><div id="rows"></div><p id="msg"></p><div id="act"></div>
+<div id="dots" aria-hidden="true"></div><p class="cap" id="dcap">Your surprise at each word, in bits. Shorter is better.</p></section></main></div>
+<style>
+#end{margin-top:20px}#end[hidden]{display:none}#end h2,#why h2{font-size:30px;line-height:1.1;margin:0 0 10px;letter-spacing:-.01em}
+#end .two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px}
+#curve{display:block;width:100%;height:290px;overflow:visible}#curve text{font:15px 'Familjen Grotesk',sans-serif;fill:var(--ink)}
+#nums{display:grid;gap:14px;align-content:start}#nums div{border-top:2px solid var(--line);padding-top:8px}#nums b{display:block;font-size:32px;line-height:1.1}
+#why{padding:44px 0 70px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px 44px}#why h2{font-size:24px}#why p{margin:0 0 10px;max-width:62ch}
+@media(max-width:820px){#end .two{grid-template-columns:minmax(0,1fr)}#curve{height:250px}}
+</style>
+<div class="wrap"><section class="card" id="end" hidden tabindex="-1"><h2 id="verdict"></h2><div class="two"><div><svg id="curve" role="img" aria-label="Average surprise of the model as it read more words, with your average drawn across it"></svg><p class="cap">Average bits of surprise per word, lower is better. The blue line is the model at four points in its training, over every word in the game. The dashed line is what spreading your points evenly gets. Early on the model does worse than that, because it is sure of itself and knows very little.</p></div><div id="nums"></div></div><p id="again" style="margin:20px 0"></p><button id="new2" class="go">Next passage</button></section>
+<section id="why"><div><h2>What the score means</h2><p>If you gave the right word a 50% chance, it surprised you by 1 bit. At 25% that is 2 bits, at 12.5% it is 3. Giving every word the same 20% costs 2.32 bits each time, so that is the score for knowing nothing.</p><p>No word can go below 1%, because being certain and wrong would cost an infinite number of bits.</p></div>
+<div><h2>Why models are trained this way</h2><p>A language model reads text, bets on each next word, sees the real one, and is nudged to be less surprised next time. This is called minimising cross-entropy. Nobody tells it any grammar or facts. They leak in, because knowing them makes the bets better.</p><p>In 1951 Claude Shannon had people guess English text one letter at a time, to measure how predictable the language is.</p></div>
+<div><h2>The opponent</h2><p id="opp"></p><p>It never saw the seven books quoted here. It only ever looks at the last 64 words and marks. Of the four wrong answers, one is a favourite guess of the finished model, one is a guess it made early in training, and two are ordinary words picked at random.</p><p><a href="https://cameron.rs">Back to cameron.rs</a></p></div></section></div>
+<script>
+{
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), sum = a => a.reduce((x, y) => x + y, 0), lg = Math.log2;
+let D, R, k = 0, pts = [0, 0, 0, 0, 0], shown = false, log = [], hist = [], played = [], mid = null, at = 0;
+const KEY = 'next-word-v1', save = () => { try { localStorage.setItem(KEY, JSON.stringify({ hist, played, mid: R && k < R.bets.length ? { key: R.text[0].slice(0, 60), k, log, shown } : null })); } catch {} };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s?.hist) && Array.isArray(s?.played)) { hist = s.hist.filter(h => Array.isArray(h) && h.every(Number.isFinite) && h[0] > 0); played = s.played.filter(Number.isInteger); mid = s.mid; } } catch {}
+const floor = p => p * .95 + .01, probs = () => { const free = 100 - sum(pts); return pts.map(p => floor((p + free / 5) / 100)); };
+const pc = p => Math.round(p * 100) + '%', num = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' million' : n >= 1e4 ? Math.round(n / 1e3) + ',000' : n.toLocaleString();
+const norm = a => { const s = sum(a); return a.map(x => floor(x / s)); };
+function pick() { let left = D.rounds.map((_, i) => i).filter(i => !played.includes(i)); if (!left.length) { played = []; left = D.rounds.map((_, i) => i); } return left[Math.floor(Math.random() * left.length)]; }
+function start(i = pick()) { R = D.rounds[i]; R.i = i; k = 0; log = []; $('end').hidden = true; fresh(); $('page').scrollTop = 0; document.body.classList.remove('done'); }
+function fresh() { pts = [0, 0, 0, 0, 0]; shown = false; text(); draw(); home(); }
+/* on a phone, keep the passage and the five words on screen together */
+function home() { if (innerWidth > 820) return; const y = $('game').getBoundingClientRect().top + scrollY - 6; if (Math.abs(scrollY - y) > 4 && (k || scrollY > y)) scrollTo(0, y); }
+/* the passage, up to the word being guessed */
+function text() {
+  const done = k >= R.bets.length, b = R.bets[k], last = done ? R.text.length - 1 : b.p; let h = '';
+  for (let p = 0; p <= last; p++) { const t = R.text[p]; let at = 0, s = ''; R.bets.forEach((x, j) => { if (x.p !== p || j >= k) return; s += esc(t.slice(at, x.a)) + `<mark style="--p:${Math.round(log[j].you * 100)}" title="You gave this ${pc(log[j].you)}">${esc(t.slice(x.a, x.b))}</mark>`; at = x.b; });
+    if (!done && p === last) s += esc(t.slice(at, b.a)) + (shown ? `<b>${esc(t.slice(b.a, b.b))}</b>` : '<span class="gap" id="gap" role="img" aria-label="the missing word"></span>'); else s += esc(t.slice(at)); h += `<p>${s}</p>`; }
+  $('text').innerHTML = h; $('src').textContent = `${R.title}, ${R.author}, ${R.year}`; const g = $('gap') || $('text').lastElementChild; const pg = $('page'); pg.scrollTop = done ? 0 : Math.max(0, g.getBoundingClientRect().bottom - pg.getBoundingClientRect().top + pg.scrollTop - pg.clientHeight + 56);
+}
+function draw() {
+  const b = R.bets[k]; if (!b) return; const P = probs(), free = 100 - sum(pts); $('cnt').textContent = `Word ${k + 1} of ${R.bets.length}`;
+  if (!shown) {
+    $('ttl').textContent = 'What comes next?';
+    if (!$('rows').querySelector('.w') || $('rows').dataset.k !== R.i + '-' + k) { $('rows').innerHTML = b.w.map((w, j) => `<div class="w"><button data-j="${j}" data-d="-10" aria-label="Take 10 points off ${esc(w)}">−</button><button class="add" data-j="${j}" data-d="10"><span>${esc(w)}</span><em></em></button><button data-j="${j}" data-d="10" aria-label="Add 10 points to ${esc(w)}">+</button></div>`).join(''); $('rows').dataset.k = R.i + '-' + k; $('act').innerHTML = '<button id="reset">Clear</button><button id="lock" class="go">Show the word</button>'; }
+    [...$('rows').children].forEach((e, j) => { const c = e.children; c[1].style.setProperty('--p', P[j] * 100 + '%'); c[1].lastChild.textContent = pc(P[j]); c[0].disabled = !pts[j]; c[0].style.opacity = pts[j] ? 1 : .3; c[2].disabled = !free; c[2].style.opacity = free ? 1 : .3; });
+    $('msg').textContent = free === 100 ? (innerWidth > 820 ? 'Click a word to put 10 points on it, or press 1 to 5. Points you leave are shared equally.' : 'Tap a word to put 10 points on it.') : free ? `${free} points left, shared equally for now.` : 'All 100 points placed.'; $('reset').disabled = free === 100;
+  } else {
+    const L = log[k], M = L.m; $('ttl').textContent = `It was “${b.w[b.t]}”`;
+    $('rows').innerHTML = b.w.map((w, j) => `<div class="r ${j === b.t ? 'hit' : ''}"><strong>${esc(w)}</strong><div><div class="b"><i class="y" style="width:${L.P[j] * 100}%"></i>${pc(L.P[j])}</div><div class="b"><i class="m" style="width:${M[j] * 100}%"></i>${pc(M[j])}</div></div></div>`).join('');
+    const a = -lg(L.you), c = -lg(M[b.t]); $('msg').innerHTML = `<span class="you">You</span> were surprised by <b>${a.toFixed(1)} bits</b>, <span class="ai">the model</span> by <b>${c.toFixed(1)}</b>.`;
+    $('act').innerHTML = `<button id="next" class="go">${k + 1 < R.bets.length ? 'Read on' : 'See how you did'}</button>`; $('next').focus({ preventScroll: true });
+  }
+  $('dots').innerHTML = R.bets.map((_, j) => log[j] ? `<i class="d" style="height:${Math.min(100, -lg(log[j].you) / 6.7 * 100)}%"></i>` : '<i></i>').join('');
+}
+function add(j, d) { if (shown) return; const free = 100 - sum(pts); if (d > 0 && free < d) { if (free === 0) return; } pts[j] = Math.max(0, pts[j] + (d > 0 ? Math.min(d, free) : d)); draw(); }
+function lock() { at = Date.now(); const b = R.bets[k], P = probs(); shown = true; log[k] = { P, you: P[b.t], m: norm(b.o.at(-1)), all: b.o.map(o => -lg(norm(o)[b.t])) }; text(); draw(); save(); }
+function next() { if (Date.now() - at < 350) return; k++; if (k < R.bets.length) { fresh(); save(); } else finish(); }
+/* where a score falls on the learning curve, by straight-line reading between checkpoints */
+function readWords(s) { const c = D.curve, r = D.read; if (s >= 2.315) return 0; if (s >= c[0]) return r[0]; for (let i = 1; i < c.length; i++) if (s >= c[i]) { const f = (c[i - 1] - s) / (c[i - 1] - c[i]), a = r[i - 1]; return Math.exp(Math.log(a) + f * (Math.log(r[i]) - Math.log(a))); } const m = c.length - 1, e = (c[m - 1] - c[m]) / Math.log(r[m] / r[m - 1]); return { beat: c[m] - s, need: r[m] * Math.exp((c[m] - s) / e) }; }
+const round2 = n => { const m = 10 ** (Math.floor(Math.log10(n)) - 1); return Math.round(n / m) * m; };
+function finish() {
+  text(); $('ttl').textContent = 'End of the passage'; $('cnt').textContent = ''; const you = sum(log.map(l => -lg(l.you))) / log.length, ai = sum(log.map(l => l.all.at(-1))) / log.length;
+  played.push(R.i); hist.push(...log.map((l, j) => [+l.you.toFixed(3), ...R.bets[j].w.flatMap((_, q) => [+l.P[q].toFixed(2), +(q === R.bets[j].t)])])); hist = hist.slice(-600); save();
+  const all = hist.length ? sum(hist.map(h => -lg(h[0]))) / hist.length : you, n = hist.length, w = readWords(all);
+  $('verdict').textContent = w === 0 ? 'So far, spreading your points evenly would have done better' : w.beat ? 'You predict better than the finished model' : `You predict like the model after it had read ${num(round2(w))} words`;
+  $('rows').innerHTML = ''; $('rows').dataset.k = ''; $('msg').innerHTML = `This passage: <span class="you">you</span> <b>${you.toFixed(2)}</b> bits a word, <span class="ai">the model</span> <b>${ai.toFixed(2)}</b>. ${you < ai ? 'You won this one.' : 'The model won this one.'}`;
+  $('act').innerHTML = '<button id="new" class="go">Next passage</button>'; const worst = log.reduce((a, l, j) => l.you < log[a].you ? j : a, 0), best = log.reduce((a, l, j) => -lg(l.you) + lg(l.m[R.bets[j].t]) < -lg(log[a].you) + lg(log[a].m[R.bets[a].t]) ? j : a, 0);
+  let cal = ''; const hi = []; for (const h of hist) for (let q = 1; q < h.length; q += 2) if (h[q] >= .48) hi.push([h[q], h[q + 1]]);
+  if (hi.length >= 15) { const said = sum(hi.map(x => x[0])) / hi.length, was = sum(hi.map(x => x[1])) / hi.length; cal = `<div><b>${pc(was)}</b>how often you were right when you gave a word half your points or more. You gave those words ${pc(said)} on average${said - was > .1 ? ', so you are too sure of yourself' : was - said > .1 ? ', so you could bet harder' : ', which is about right'}.</div>`; }
+  $('nums').innerHTML = `<div><b>${all.toFixed(2)}</b>bits a word over ${n === 600 ? 'your last 600' : 'all ' + n} words. The finished model averages ${D.curve.at(-1).toFixed(2)}.${w.beat > .03 ? ` ${w.need > 1e9 ? 'More of the same reading would not get it to you. It would need to be a bigger model.' : 'At the rate it was improving, it would need very roughly ' + num(round2(w.need)) + ' words to catch you.'}` : ''}</div>` + (log[worst].you < .15 ? `<div><b>${esc(R.bets[worst].w[R.bets[worst].t])}</b>surprised you most. You gave it ${pc(log[worst].you)}.</div>` : '') + (best !== worst && log[best].you > log[best].m[R.bets[best].t] ? `<div><b>${esc(R.bets[best].w[R.bets[best].t])}</b>is where you beat the model by most: ${pc(log[best].you)} against its ${pc(log[best].m[R.bets[best].t])}.</div>` : '') + cal;
+  $('again').textContent = n < 50 ? `This is based on ${n} words, so luck still counts for a lot. It settles down after about 100.` : ''; $('end').hidden = false; document.body.classList.add('done'); $('new').focus({ preventScroll: true }); curve(all); (innerWidth < 821 ? $('bet') : $('end')).scrollIntoView({ block: innerWidth < 821 ? 'start' : 'nearest', behavior: 'smooth' });
+}
+let lastAll = null; function curve(a) {
+  if (a != null) lastAll = a; if (lastAll == null || $('end').hidden) return; const s = $('curve'), W = s.clientWidth, H = s.clientHeight, c = D.curve, r = D.read, l = 44, b = 46, t = 14, e = 14;
+  const X = v => l + (Math.log(v) - Math.log(r[0])) / (Math.log(r.at(-1)) - Math.log(r[0])) * (W - l - e), lo = Math.min(c.at(-1), lastAll) - .15, hi = Math.max(c[0], lastAll) + .15, Y = v => t + (hi - v) / (hi - lo) * (H - t - b); let h = '';
+  for (let v = Math.ceil(lo * 2) / 2; v <= hi; v += .5) h += `<line x1="${l}" x2="${W - e}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--soft)" stroke-width="1.5"/><text x="${l - 8}" y="${Y(v) + 5}" text-anchor="end">${v.toFixed(1)}</text>`;
+  [[r[0], num(round2(r[0]))], [1e6, '1 million'], [r.at(-1), num(r.at(-1))]].forEach(([v, q], i) => { h += `<text x="${X(v)}" y="${H - 24}" text-anchor="${['start', 'middle', 'end'][i]}">${q}</text>`; }); h += `<text x="${(l + W) / 2}" y="${H - 3}" text-anchor="middle">words the model had read</text>`;
+  h += `<line x1="${l}" x2="${W - e}" y1="${Y(2.32)}" y2="${Y(2.32)}" stroke="var(--dim)" stroke-width="2" stroke-dasharray="5 6"/>`;
+  h += `<rect x="${l}" y="${Y(lastAll) - 4}" width="${W - e - l}" height="8" fill="var(--you)" stroke="light-dark(#17150f,transparent)" stroke-width="1.5"/>`;
+  h += `<path d="M${r.map((v, i) => X(v) + ',' + Y(c[i])).join('L')}" fill="none" stroke="var(--ai)" stroke-width="3.5" stroke-linejoin="round"/>` + r.map((v, i) => `<circle cx="${X(v)}" cy="${Y(c[i])}" r="5" fill="var(--ai)"/>`).join('');
+  const up = Y(lastAll) > t + 40; h += `<text x="${W - e}" y="${Y(lastAll) + (up ? -12 : 24)}" text-anchor="end" font-weight="700">You, ${lastAll.toFixed(2)}</text>`; s.innerHTML = h;
+}
+const ro = new ResizeObserver(() => curve()); ro.observe($('curve'));
+$('bet').addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; if (x.dataset.j) add(+x.dataset.j, +x.dataset.d); else ({ reset() { pts = [0, 0, 0, 0, 0]; draw(); }, lock, next, new: () => start() })[x.id]?.(); });
+$('new2').onclick = () => { start(); if (innerWidth > 820) scrollTo(0, 0); };
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || !R) return; if (e.repeat && e.key === 'Enter') { e.preventDefault(); return; } if (k >= R.bets.length) return; const j = '12345'.indexOf(e.key), sh = /^Digit([1-5])$/.exec(e.code); if (sh && !shown) { e.preventDefault(); add(+sh[1] - 1, e.shiftKey ? -10 : 10); } else if (j >= 0) add(j, 10); else if (e.key === 'Enter' && (!e.target.closest('button,summary,a') || e.target.closest('.w'))) { e.preventDefault(); shown ? next() : lock(); } });
+const boot = d => fetch('rounds.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(a => { D = { read: a[0].read, curve: a[0].curve, rounds: a.slice(1) }; $('opp').textContent = a[0].about; if (d?.i != null && D.rounds[d.i]) { start(d.i); log = d.log || []; k = d.k; if (k >= R.bets.length) return start(); shown = !!d.shown; pts = d.pts || pts; text(); draw(); } else { const i = mid ? D.rounds.findIndex(x => x.text[0].slice(0, 60) === mid.key) : -1; if (i >= 0 && Array.isArray(mid.log) && mid.log.length >= mid.k) { start(i); log = mid.log; k = mid.k; shown = !!mid.shown && !!log[k]; if (!shown) log.length = k; text(); draw(); } else start(); } }).catch(() => { $('src').textContent = 'The passages did not load. Reload the page to try again.'; });
+boot();
+}
+</script></body></html>
